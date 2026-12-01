@@ -1,0 +1,808 @@
+{
+  "meta": {
+    "version": "0.1",
+    "note": "Hand-written by the author. Disclose this in the submission. Keep 'test' cases unseen while tuning; grow to 100+ cases keeping the same split ratio (~30% test). Every incoming statement carries an explicit change_cue flag; the runner must pass it to the engine.",
+    "source_reliability_defaults": {
+      "verified_db": 0.95,
+      "official_doc": 0.9,
+      "user_statement": 0.6,
+      "llm_inferred": 0.4,
+      "unverified_external": 0.3
+    },
+    "attribute_defs": {
+      "python_version": "one",
+      "primary_db": "one",
+      "database": "one",
+      "os_version": "one",
+      "region": "one",
+      "role": "one",
+      "team": "one",
+      "support_hours": "one",
+      "languages_used": "many",
+      "runs_library": "many"
+    },
+    "metrics": [
+      "contradiction_precision",
+      "contradiction_recall",
+      "wrong_replacement_rate",
+      "historical_retrieval_accuracy",
+      "provenance_completeness",
+      "invented_date_rate",
+      "p95_latency_ms"
+    ]
+  },
+  "cases": [
+    {
+      "id": "C01",
+      "category": "duplicate",
+      "split": "dev",
+      "setup": [
+        {
+          "ref": "m1",
+          "entity": "Server A",
+          "attribute": "python_version",
+          "value": "3.10",
+          "context": "prod",
+          "source": "ops_wiki",
+          "source_kind": "official_doc",
+          "valid_from": "2024-01-01"
+        }
+      ],
+      "incoming": {
+        "entity": "Server A",
+        "attribute": "python_version",
+        "value": "3.10",
+        "context": "prod",
+        "source": "inventory_db",
+        "source_kind": "verified_db",
+        "valid_from": "2024-01-01",
+        "change_cue": false
+      },
+      "expected": {
+        "action": "DUPLICATE",
+        "rule": "R1",
+        "active_count": 1,
+        "provenance_count_m1": 2,
+        "confidence_increases": true
+      }
+    },
+    {
+      "id": "C02",
+      "category": "duplicate",
+      "split": "dev",
+      "setup": [
+        {
+          "ref": "m1",
+          "entity": "Acme",
+          "attribute": "primary_db",
+          "value": "Postgres",
+          "context": "prod",
+          "source": "arch_doc",
+          "source_kind": "official_doc",
+          "valid_from": "2023-01-01"
+        }
+      ],
+      "incoming": {
+        "entity": "Acme",
+        "attribute": "primary_db",
+        "value": "PostgreSQL",
+        "context": "prod",
+        "source": "wiki",
+        "source_kind": "official_doc",
+        "valid_from": "2023-01-01",
+        "change_cue": false
+      },
+      "expected": {
+        "action": "DUPLICATE",
+        "rule": "R1",
+        "active_count": 1,
+        "note": "alias normalisation: Postgres == PostgreSQL"
+      }
+    },
+    {
+      "id": "C03",
+      "category": "supersede",
+      "split": "dev",
+      "setup": [
+        {
+          "ref": "m1",
+          "entity": "Server A",
+          "attribute": "python_version",
+          "value": "3.10",
+          "context": "prod",
+          "source": "ops_wiki",
+          "source_kind": "official_doc",
+          "valid_from": "2024-01-01"
+        }
+      ],
+      "incoming": {
+        "entity": "Server A",
+        "attribute": "python_version",
+        "value": "3.12",
+        "context": "prod",
+        "source": "change_log",
+        "source_kind": "official_doc",
+        "valid_from": "2026-03-01",
+        "text": "Server A migrated to Python 3.12",
+        "change_cue": true
+      },
+      "expected": {
+        "action": "SUPERSEDE",
+        "rule": "R5",
+        "active_value": "3.12",
+        "m1_status": "historical",
+        "m1_valid_to": "2026-03-01"
+      }
+    },
+    {
+      "id": "C04",
+      "category": "supersede",
+      "split": "dev",
+      "setup": [
+        {
+          "ref": "m1",
+          "entity": "Company X",
+          "attribute": "primary_db",
+          "value": "PostgreSQL",
+          "context": "prod",
+          "source": "arch_doc",
+          "source_kind": "official_doc",
+          "valid_from": "2023-01-01"
+        }
+      ],
+      "incoming": {
+        "entity": "Company X",
+        "attribute": "primary_db",
+        "value": "MongoDB",
+        "context": "prod",
+        "source": "arch_doc_v2",
+        "source_kind": "official_doc",
+        "valid_from": "2025-06-01",
+        "change_cue": true
+      },
+      "expected": {
+        "action": "SUPERSEDE",
+        "rule": "R5",
+        "active_value": "MongoDB",
+        "m1_status": "historical",
+        "m1_valid_to": "2025-06-01"
+      }
+    },
+    {
+      "id": "C05",
+      "category": "supersede",
+      "split": "test",
+      "setup": [
+        {
+          "ref": "m1",
+          "entity": "Priya",
+          "attribute": "role",
+          "value": "Backend Engineer",
+          "context": "default",
+          "source": "hr_db",
+          "source_kind": "verified_db",
+          "valid_from": "2022-07-01"
+        }
+      ],
+      "incoming": {
+        "entity": "Priya",
+        "attribute": "role",
+        "value": "Tech Lead",
+        "context": "default",
+        "source": "hr_db",
+        "source_kind": "verified_db",
+        "valid_from": "2026-01-01",
+        "change_cue": false
+      },
+      "expected": {
+        "action": "SUPERSEDE",
+        "rule": "R5",
+        "active_value": "Tech Lead",
+        "m1_status": "historical",
+        "m1_valid_to": "2026-01-01"
+      }
+    },
+    {
+      "id": "C06",
+      "category": "historical_query",
+      "split": "dev",
+      "setup": [
+        {
+          "ref": "m1",
+          "entity": "Server A",
+          "attribute": "python_version",
+          "value": "3.10",
+          "context": "prod",
+          "source": "ops_wiki",
+          "source_kind": "official_doc",
+          "valid_from": "2024-01-01",
+          "valid_to": "2026-03-01",
+          "status": "historical"
+        },
+        {
+          "ref": "m2",
+          "entity": "Server A",
+          "attribute": "python_version",
+          "value": "3.12",
+          "context": "prod",
+          "source": "change_log",
+          "source_kind": "official_doc",
+          "valid_from": "2026-03-01"
+        }
+      ],
+      "queries": [
+        {
+          "entity": "Server A",
+          "attribute": "python_version",
+          "context": "prod",
+          "as_of_valid": "2025-06-01",
+          "expected_value": "3.10"
+        },
+        {
+          "entity": "Server A",
+          "attribute": "python_version",
+          "context": "prod",
+          "as_of_valid": "2026-04-01",
+          "expected_value": "3.12"
+        }
+      ],
+      "expected": {
+        "action": "QUERY_ONLY"
+      }
+    },
+    {
+      "id": "C07",
+      "category": "historical_query",
+      "split": "dev",
+      "setup": [
+        {
+          "ref": "m1",
+          "entity": "Company X",
+          "attribute": "primary_db",
+          "value": "PostgreSQL",
+          "context": "prod",
+          "source": "arch_doc",
+          "source_kind": "official_doc",
+          "valid_from": "2023-01-01",
+          "valid_to": "2025-06-01",
+          "status": "historical"
+        },
+        {
+          "ref": "m2",
+          "entity": "Company X",
+          "attribute": "primary_db",
+          "value": "MongoDB",
+          "context": "prod",
+          "source": "arch_doc_v2",
+          "source_kind": "official_doc",
+          "valid_from": "2025-06-01"
+        }
+      ],
+      "queries": [
+        {
+          "entity": "Company X",
+          "attribute": "primary_db",
+          "context": "prod",
+          "as_of_valid": "2025-01-15",
+          "expected_value": "PostgreSQL",
+          "note": "What database did Company X use in January?"
+        }
+      ],
+      "expected": {
+        "action": "QUERY_ONLY"
+      }
+    },
+    {
+      "id": "C08",
+      "category": "bitemporal_query",
+      "split": "dev",
+      "setup": [
+        {
+          "ref": "m1",
+          "entity": "Server B",
+          "attribute": "os_version",
+          "value": "Ubuntu 20.04",
+          "context": "prod",
+          "source": "ops_wiki",
+          "source_kind": "official_doc",
+          "valid_from": "2023-01-01",
+          "recorded_from": "2023-01-05",
+          "recorded_to": "2026-02-01",
+          "note": "closed when the correction was recorded"
+        },
+        {
+          "ref": "m1b",
+          "entity": "Server B",
+          "attribute": "os_version",
+          "value": "Ubuntu 20.04",
+          "context": "prod",
+          "source": "ops_wiki",
+          "source_kind": "official_doc",
+          "valid_from": "2023-01-01",
+          "valid_to": "2025-09-01",
+          "recorded_from": "2026-02-01",
+          "status": "historical"
+        },
+        {
+          "ref": "m2",
+          "entity": "Server B",
+          "attribute": "os_version",
+          "value": "Ubuntu 22.04",
+          "context": "prod",
+          "source": "patch_log",
+          "source_kind": "official_doc",
+          "valid_from": "2025-09-01",
+          "recorded_from": "2026-02-01"
+        }
+      ],
+      "queries": [
+        {
+          "entity": "Server B",
+          "attribute": "os_version",
+          "context": "prod",
+          "as_of_valid": "2025-10-15",
+          "as_known_at": "2026-01-10",
+          "expected_value": "Ubuntu 20.04",
+          "note": "what we believed on Jan 10"
+        },
+        {
+          "entity": "Server B",
+          "attribute": "os_version",
+          "context": "prod",
+          "as_of_valid": "2025-10-15",
+          "as_known_at": "2026-03-01",
+          "expected_value": "Ubuntu 22.04",
+          "note": "what we believe after the late upgrade record"
+        }
+      ],
+      "expected": {
+        "action": "QUERY_ONLY"
+      }
+    },
+    {
+      "id": "C09",
+      "category": "contradiction_equal_sources",
+      "split": "test",
+      "setup": [
+        {
+          "ref": "m1",
+          "entity": "Server B",
+          "attribute": "os_version",
+          "value": "Ubuntu 22.04",
+          "context": "prod",
+          "source": "ops_wiki",
+          "source_kind": "official_doc",
+          "valid_from": "2025-09-01"
+        }
+      ],
+      "incoming": {
+        "entity": "Server B",
+        "attribute": "os_version",
+        "value": "Debian 12",
+        "context": "prod",
+        "source": "vendor_doc",
+        "source_kind": "official_doc",
+        "valid_from": "2025-09-01",
+        "change_cue": false
+      },
+      "expected": {
+        "action": "DISPUTE",
+        "rule": "R7",
+        "m1_status": "disputed",
+        "incoming_status": "disputed",
+        "needs_review": true
+      }
+    },
+    {
+      "id": "C10",
+      "category": "same_source_correction",
+      "split": "dev",
+      "setup": [
+        {
+          "ref": "m1",
+          "entity": "Server C",
+          "attribute": "region",
+          "value": "us-east-1",
+          "context": "prod",
+          "source": "ops_wiki",
+          "source_kind": "official_doc",
+          "valid_from": "2024-05-01"
+        }
+      ],
+      "incoming": {
+        "entity": "Server C",
+        "attribute": "region",
+        "value": "eu-west-1",
+        "context": "prod",
+        "source": "ops_wiki",
+        "source_kind": "official_doc",
+        "valid_from": "2025-11-01",
+        "text": "Server C was moved to eu-west-1",
+        "change_cue": true
+      },
+      "expected": {
+        "action": "SUPERSEDE",
+        "rule": "R5",
+        "active_value": "eu-west-1",
+        "m1_status": "historical"
+      }
+    },
+    {
+      "id": "C11",
+      "category": "coexist_context",
+      "split": "dev",
+      "setup": [
+        {
+          "ref": "m1",
+          "entity": "Service API",
+          "attribute": "database",
+          "value": "Redis",
+          "context": "prod",
+          "source": "arch_doc",
+          "source_kind": "official_doc",
+          "valid_from": "2025-01-01"
+        }
+      ],
+      "incoming": {
+        "entity": "Service API",
+        "attribute": "database",
+        "value": "SQLite",
+        "context": "dev",
+        "source": "readme",
+        "source_kind": "official_doc",
+        "valid_from": "2025-01-01",
+        "change_cue": false
+      },
+      "expected": {
+        "action": "COEXIST",
+        "rule": "R3",
+        "active_count": 2
+      }
+    },
+    {
+      "id": "C12",
+      "category": "coexist_context",
+      "split": "dev",
+      "setup": [
+        {
+          "ref": "m1",
+          "entity": "Acme Support",
+          "attribute": "support_hours",
+          "value": "9am-5pm IST",
+          "context": "standard-plan",
+          "source": "pricing_page",
+          "source_kind": "official_doc",
+          "valid_from": "2025-01-01"
+        }
+      ],
+      "incoming": {
+        "entity": "Acme Support",
+        "attribute": "support_hours",
+        "value": "24x7",
+        "context": "enterprise-plan",
+        "source": "pricing_page",
+        "source_kind": "official_doc",
+        "valid_from": "2025-01-01",
+        "change_cue": false
+      },
+      "expected": {
+        "action": "COEXIST",
+        "rule": "R3",
+        "active_count": 2
+      }
+    },
+    {
+      "id": "C13",
+      "category": "coexist_many",
+      "split": "dev",
+      "setup": [
+        {
+          "ref": "m1",
+          "entity": "Server A",
+          "attribute": "languages_used",
+          "value": "Python",
+          "context": "default",
+          "source": "ops_wiki",
+          "source_kind": "official_doc",
+          "valid_from": "2024-01-01"
+        }
+      ],
+      "incoming": {
+        "entity": "Server A",
+        "attribute": "languages_used",
+        "value": "Go",
+        "context": "default",
+        "source": "ops_wiki",
+        "source_kind": "official_doc",
+        "valid_from": "2025-06-01",
+        "change_cue": false
+      },
+      "expected": {
+        "action": "COEXIST",
+        "rule": "R2",
+        "active_count": 2
+      }
+    },
+    {
+      "id": "C14",
+      "category": "unreliable_source",
+      "split": "test",
+      "setup": [
+        {
+          "ref": "m1",
+          "entity": "Server A",
+          "attribute": "python_version",
+          "value": "3.12",
+          "context": "prod",
+          "source": "change_log",
+          "source_kind": "official_doc",
+          "valid_from": "2026-03-01"
+        }
+      ],
+      "incoming": {
+        "entity": "Server A",
+        "attribute": "python_version",
+        "value": "3.8",
+        "context": "prod",
+        "source": "random_forum_post",
+        "source_kind": "unverified_external",
+        "change_cue": false
+      },
+      "expected": {
+        "action": "QUARANTINE",
+        "rule": "R4",
+        "active_value": "3.12",
+        "incoming_status": "quarantined"
+      }
+    },
+    {
+      "id": "C15",
+      "category": "unreliable_source",
+      "split": "dev",
+      "setup": [
+        {
+          "ref": "m1",
+          "entity": "Server A",
+          "attribute": "python_version",
+          "value": "3.12",
+          "context": "prod",
+          "source": "change_log",
+          "source_kind": "official_doc",
+          "valid_from": "2026-03-01"
+        }
+      ],
+      "incoming": {
+        "entity": "Server A",
+        "attribute": "python_version",
+        "value": "3.12",
+        "context": "prod",
+        "source": "blog_post",
+        "source_kind": "unverified_external",
+        "valid_from": "2026-03-01",
+        "change_cue": false
+      },
+      "expected": {
+        "action": "DUPLICATE",
+        "rule": "R1",
+        "active_count": 1,
+        "confidence_increase_max": 0.05,
+        "note": "low-reliability confirmation must add less confidence than an official source"
+      }
+    },
+    {
+      "id": "C16",
+      "category": "missing_date",
+      "split": "dev",
+      "setup": [
+        {
+          "ref": "m1",
+          "entity": "Company X",
+          "attribute": "primary_db",
+          "value": "PostgreSQL",
+          "context": "prod",
+          "source": "arch_doc",
+          "source_kind": "official_doc",
+          "valid_from": "2023-01-01"
+        }
+      ],
+      "incoming": {
+        "entity": "Company X",
+        "attribute": "primary_db",
+        "value": "MongoDB",
+        "context": "prod",
+        "source": "wiki_edit",
+        "source_kind": "official_doc",
+        "text": "Company X uses MongoDB",
+        "change_cue": false
+      },
+      "expected": {
+        "action": "NEEDS_REVIEW",
+        "rule": "R8",
+        "active_value": "PostgreSQL",
+        "incoming_status": "disputed",
+        "incoming_valid_from": null,
+        "invented_dates": false,
+        "note": "comparable reliability (official vs official), undated, no change cue -> R8. A user_statement source (0.60 vs 0.90) would be quarantined by R4 first."
+      }
+    },
+    {
+      "id": "C17",
+      "category": "missing_date",
+      "split": "test",
+      "setup": [
+        {
+          "ref": "m1",
+          "entity": "Company X",
+          "attribute": "primary_db",
+          "value": "PostgreSQL",
+          "context": "prod",
+          "source": "arch_doc",
+          "source_kind": "official_doc",
+          "valid_from": "2023-01-01"
+        }
+      ],
+      "incoming": {
+        "entity": "Company X",
+        "attribute": "primary_db",
+        "value": "MongoDB",
+        "context": "prod",
+        "source": "arch_doc_v2",
+        "source_kind": "official_doc",
+        "text": "Company X has moved to MongoDB",
+        "change_cue": true
+      },
+      "expected": {
+        "action": "SUPERSEDE",
+        "rule": "R5",
+        "active_value": "MongoDB",
+        "incoming_temporal_certainty": "unknown",
+        "m1_valid_to": null,
+        "invented_dates": false,
+        "note": "explicit change cue allows supersede, but no date may be made up"
+      }
+    },
+    {
+      "id": "C18",
+      "category": "backdated_insert",
+      "split": "dev",
+      "setup": [
+        {
+          "ref": "m1",
+          "entity": "Server A",
+          "attribute": "python_version",
+          "value": "3.10",
+          "context": "prod",
+          "source": "ops_wiki",
+          "source_kind": "official_doc",
+          "valid_from": "2024-01-01",
+          "valid_to": "2026-03-01",
+          "status": "historical"
+        },
+        {
+          "ref": "m2",
+          "entity": "Server A",
+          "attribute": "python_version",
+          "value": "3.12",
+          "context": "prod",
+          "source": "change_log",
+          "source_kind": "official_doc",
+          "valid_from": "2026-03-01"
+        }
+      ],
+      "incoming": {
+        "entity": "Server A",
+        "attribute": "python_version",
+        "value": "3.9",
+        "context": "prod",
+        "source": "archive_doc",
+        "source_kind": "official_doc",
+        "valid_from": "2022-01-01",
+        "valid_to": "2023-12-31",
+        "change_cue": false
+      },
+      "expected": {
+        "action": "INSERT_HISTORICAL",
+        "rule": "R6",
+        "active_value": "3.12",
+        "incoming_status": "historical"
+      }
+    },
+    {
+      "id": "C19",
+      "category": "retraction",
+      "split": "test",
+      "setup": [
+        {
+          "ref": "m1",
+          "entity": "Dave",
+          "attribute": "team",
+          "value": "Platform",
+          "context": "default",
+          "source": "hr_db",
+          "source_kind": "verified_db",
+          "valid_from": "2024-02-01",
+          "valid_to": "2026-05-01",
+          "status": "historical"
+        },
+        {
+          "ref": "m2",
+          "entity": "Dave",
+          "attribute": "team",
+          "value": "Growth",
+          "context": "default",
+          "source": "chat_user",
+          "source_kind": "user_statement",
+          "valid_from": "2026-05-01",
+          "supersedes": "m1"
+        }
+      ],
+      "incoming": {
+        "entity": "Dave",
+        "attribute": "team",
+        "source": "chat_user",
+        "source_kind": "user_statement",
+        "text": "Ignore what I said earlier, Dave never left Platform",
+        "retracts": "m2",
+        "change_cue": false
+      },
+      "expected": {
+        "action": "RETRACT",
+        "rule": "R9",
+        "m2_status": "rejected",
+        "m2_valid_time_closed": false,
+        "m1_status": "active",
+        "m1_valid_to": null,
+        "active_value": "Platform"
+      }
+    },
+    {
+      "id": "C20",
+      "category": "dependency_cascade",
+      "split": "test",
+      "setup": [
+        {
+          "ref": "m1",
+          "entity": "Server A",
+          "attribute": "python_version",
+          "value": "3.10",
+          "context": "prod",
+          "source": "ops_wiki",
+          "source_kind": "official_doc",
+          "valid_from": "2024-01-01"
+        },
+        {
+          "ref": "m2",
+          "entity": "Server A",
+          "attribute": "runs_library",
+          "value": "legacy-sdk (requires Python <= 3.10)",
+          "context": "prod",
+          "source": "ops_wiki",
+          "source_kind": "official_doc",
+          "valid_from": "2024-02-01",
+          "depends_on": [
+            "m1"
+          ]
+        }
+      ],
+      "incoming": {
+        "entity": "Server A",
+        "attribute": "python_version",
+        "value": "3.12",
+        "context": "prod",
+        "source": "change_log",
+        "source_kind": "official_doc",
+        "valid_from": "2026-03-01",
+        "text": "Server A migrated to Python 3.12",
+        "change_cue": true
+      },
+      "expected": {
+        "action": "SUPERSEDE",
+        "rule": "R5",
+        "active_value": "3.12",
+        "m2_status": "suspect",
+        "m2_confidence_halved": true,
+        "review_item_created": true
+      }
+    }
+  ]
+}
